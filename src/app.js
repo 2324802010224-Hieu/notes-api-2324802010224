@@ -1,12 +1,31 @@
 
 const express = require('express');
-const notesRouter = require('./routes/notes');
 const os = require('os');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const mongoose = require('mongoose');
+const notesRouter = require('./routes/notes');
+const authRouter = require('./routes/auth');
+
+// Phòng chống NoSQL injection
+mongoose.set('sanitizeFilter', true);
 
 const app = express();
 
-// Middleware xử lý JSON
-app.use(express.json());
+// Cấu hình proxy cho Codespaces và Vercel
+app.set('trust proxy', 1);
+
+// Bổ sung HTTP header bảo mật
+app.use(helmet());
+
+// Giới hạn kích thước JSON request
+app.use(express.json({ limit: '100kb' }));
+
+// API xác thực và giới hạn số lần yêu cầu
+app.use('/auth', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20
+}), authRouter);
 
 // GET / - Giữ nguyên API từ Bài 1
 app.get('/', (req, res) => {
